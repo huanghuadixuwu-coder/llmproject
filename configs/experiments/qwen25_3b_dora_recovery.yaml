@@ -1,0 +1,47 @@
+experiment_name: qwen25_3b_dora_recovery
+base_model: Qwen/Qwen2.5-3B-Instruct
+dataset_mix:
+  english:
+    name: Open-Orca/OpenOrca
+    split: train[:8000]
+  chinese:
+    name: m-a-p/COIG-CQIA
+    split: train[:8000]
+finetune_method: dora
+prune_method: structured_pruning_with_recovery
+prune_ratio: 0.3
+recovery_steps: 300
+quant_method: awq
+max_gpu_mem_gb: 20
+remote_output_dir: /data/llm-benchmark/artifacts
+eval_suite:
+  - rouge_l
+  - bertscore
+  - em_f1
+  - mmlu_subset
+remote:
+  host: your-server
+  workspace_dir: /data/llm-benchmark
+  python_cmd: python3
+training:
+  strategy: sft
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  num_train_epochs: 1.0
+  max_seq_length: 2048
+evaluation:
+  latency_prompts: 32
+  max_new_tokens: 256
+deployment:
+  export_awq: true
+  export_gguf: true
+commands:
+  finetune: llamafactory-cli train configs/train/dora_qwen25_3b.yaml
+  prune: python tools/prune_stub.py --ratio 0.3
+  recovery: llamafactory-cli train configs/train/recovery_qwen25_3b.yaml
+  quantize: python -m awq.entry --model-path outputs/qwen25_3b_dora
+  evaluate: lm_eval --model hf --model_args pretrained=outputs/qwen25_3b_dora
+notes:
+  - Fallback experiment for tighter VRAM budgets.
+

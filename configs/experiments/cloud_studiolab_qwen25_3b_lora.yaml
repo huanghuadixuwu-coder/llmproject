@@ -1,0 +1,42 @@
+experiment_name: cloud_studiolab_qwen25_3b_lora
+base_model: Qwen/Qwen2.5-3B-Instruct
+dataset_mix:
+  english:
+    name: Open-Orca/OpenOrca
+    split: train[:5000]
+  chinese:
+    name: m-a-p/COIG-CQIA
+    split: train[:5000]
+finetune_method: lora
+prune_method: one_shot_structured_pruning
+prune_ratio: 0.1
+recovery_steps: 0
+quant_method: gguf
+max_gpu_mem_gb: 16
+remote_output_dir: /home/studio-lab-user/artifacts
+eval_suite:
+  - rouge_l
+  - bertscore
+  - em_f1
+remote:
+  host: studio-lab
+  workspace_dir: /home/studio-lab-user
+  python_cmd: python3
+training:
+  strategy: sft
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 3.0e-4
+  num_train_epochs: 1.0
+  max_seq_length: 1024
+evaluation:
+  latency_prompts: 16
+  max_new_tokens: 128
+deployment:
+  export_awq: false
+  export_gguf: true
+commands:
+  finetune: python scripts/finetune_peft.py --model-name Qwen/Qwen2.5-3B-Instruct --dataset-name Open-Orca/OpenOrca --dataset-split train[:1500] --output-dir outputs/cloud_studiolab_qwen25_3b_lora --train-mode lora --max-steps 100 --batch-size 1 --grad-accum 8 --max-length 1024
+notes:
+  - Fallback free-cloud recipe when Colab resources are busy.
+  - Uses one-shot structured pruning to reduce runtime in constrained sessions.

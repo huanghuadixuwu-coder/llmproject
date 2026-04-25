@@ -1,0 +1,42 @@
+experiment_name: cloud_colab_qwen25_3b_qlora
+base_model: Qwen/Qwen2.5-3B-Instruct
+dataset_mix:
+  english:
+    name: Open-Orca/OpenOrca
+    split: train[:4000]
+  chinese:
+    name: m-a-p/COIG-CQIA
+    split: train[:4000]
+finetune_method: qlora
+prune_method: structured_pruning_with_recovery
+prune_ratio: 0.1
+recovery_steps: 120
+quant_method: awq
+max_gpu_mem_gb: 16
+remote_output_dir: /content/artifacts
+eval_suite:
+  - rouge_l
+  - bertscore
+  - em_f1
+remote:
+  host: colab-free
+  workspace_dir: /content
+  python_cmd: python3
+training:
+  strategy: sft
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  num_train_epochs: 1.0
+  max_seq_length: 1024
+evaluation:
+  latency_prompts: 16
+  max_new_tokens: 128
+deployment:
+  export_awq: true
+  export_gguf: false
+commands:
+  finetune: python scripts/finetune_peft.py --model-name Qwen/Qwen2.5-3B-Instruct --dataset-name Open-Orca/OpenOrca --dataset-split train[:2000] --output-dir outputs/cloud_colab_qwen25_3b_qlora --train-mode qlora --max-steps 120 --batch-size 1 --grad-accum 8 --max-length 1024
+notes:
+  - Designed for unstable free GPU sessions in Colab.
+  - Keep run duration short and checkpoint frequently.

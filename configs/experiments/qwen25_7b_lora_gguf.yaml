@@ -1,0 +1,45 @@
+experiment_name: qwen25_7b_lora_gguf
+base_model: Qwen/Qwen2.5-7B-Instruct
+dataset_mix:
+  english:
+    name: Open-Orca/OpenOrca
+    split: train[:10000]
+  chinese:
+    name: m-a-p/COIG-CQIA
+    split: train[:10000]
+finetune_method: lora
+prune_method: one_shot_structured_pruning
+prune_ratio: 0.1
+recovery_steps: 0
+quant_method: gguf
+max_gpu_mem_gb: 25
+remote_output_dir: /data/llm-benchmark/artifacts
+eval_suite:
+  - rouge_l
+  - bertscore
+  - em_f1
+remote:
+  host: your-server
+  workspace_dir: /data/llm-benchmark
+  python_cmd: python3
+training:
+  strategy: sft
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 8
+  learning_rate: 3.0e-4
+  num_train_epochs: 1.0
+  max_seq_length: 1024
+evaluation:
+  latency_prompts: 16
+  max_new_tokens: 256
+deployment:
+  export_awq: false
+  export_gguf: true
+commands:
+  finetune: llamafactory-cli train configs/train/lora_qwen25_7b.yaml
+  prune: python tools/prune_stub.py --ratio 0.1
+  quantize: python convert_hf_to_gguf.py outputs/qwen25_7b_lora
+  evaluate: python scripts/run_latency_eval.py --backend llama.cpp
+notes:
+  - Lightweight comparison branch focused on GGUF deployment.
+
